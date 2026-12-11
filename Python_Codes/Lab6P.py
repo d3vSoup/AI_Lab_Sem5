@@ -1,32 +1,53 @@
-def kb(model):
-    p, q, r = model["P"], model["Q"], model["R"]
-    return ((not q or p) and (not p or not q) and (q or r))
+from itertools import product
 
 
-def query(model, choice):
-    p, q, r = model["P"], model["Q"], model["R"]
-    if choice == 1:
-        return r
-    if choice == 2:
-        return not r or p
-    return not q or r
+def formulas(s, t):
+    a = not (s or t)
+    b = s and t
+    c = t or not t
+    return a, b, c
 
 
-def tt_check_all(symbols, model, choice):
-    if not symbols:
-        return not kb(model) or query(model, choice)
-    symbol, *rest = symbols
-    model_true = dict(model, **{symbol: True})
-    model_false = dict(model, **{symbol: False})
-    return tt_check_all(rest, model_true, choice) and tt_check_all(rest, model_false, choice)
+def read_boolean(prompt):
+    true_values = {"true", "t", "1", "yes", "y"}
+    false_values = {"false", "f", "0", "no", "n"}
+
+    while True:
+        value = input(prompt).strip().lower()
+        if value in true_values:
+            return True
+        if value in false_values:
+            return False
+        print("Enter true/false, T/F, 1/0, or yes/no.")
+
+
+def entails(conclusion):
+    for s, t in product((False, True), repeat=2):
+        a, _, _ = formulas(s, t)
+        if a and not conclusion(s, t):
+            return False, (s, t)
+    return True, None
 
 
 def main():
-    symbols = ["P", "Q", "R"]
-    labels = ["KB entails R", "KB entails R -> P", "KB entails Q -> R"]
-    for choice, label in enumerate(labels, start=1):
-        result = tt_check_all(symbols, {}, choice)
-        print(f"{label}: {str(result).lower()}")
+    s = read_boolean("Enter S (true/false): ")
+    t = read_boolean("Enter T (true/false): ")
+    a, b, c = formulas(s, t)
+
+    print(f"For S={s}, T={t}: a={a}, b={b}, c={c}")
+
+    for label, conclusion in (
+        ("a entails b", lambda s, t: formulas(s, t)[1]),
+        ("a entails c", lambda s, t: formulas(s, t)[2]),
+    ):
+        result, counterexample = entails(conclusion)
+        print(f"{label}: {result}")
+        if counterexample:
+            s_value, t_value = counterexample
+            print(
+                "  Counterexample: "
+                f"S={s_value}, T={t_value} makes a true and the conclusion false."
+            )
 
 
 if __name__ == "__main__":
